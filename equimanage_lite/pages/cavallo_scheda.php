@@ -32,11 +32,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $cavallo = null;
 $scadenzeCavallo = [];
 if ($id > 0) {
-    $cavallo = $pdo->prepare("SELECT c.*, GROUP_CONCAT(CONCAT(p.nome, ' ', p.cognome) SEPARATOR ', ') AS proprietari
+    $stmt = $pdo->prepare("SELECT c.*, GROUP_CONCAT(CONCAT(p.nome, ' ', p.cognome) SEPARATOR ', ') AS proprietari
         FROM cavalli c
         LEFT JOIN cavalli_proprietari cp ON c.id = cp.cavallo_id
         LEFT JOIN proprietari p ON cp.proprietario_id = p.id
-        WHERE c.id = ?")->execute([$id])->fetch();
+        WHERE c.id = ?
+        GROUP BY c.id");
+    $stmt->execute([$id]);
+    $cavallo = $stmt->fetch() ?: null;
     
     $stmt = $pdo->prepare("SELECT * FROM scadenze WHERE cavallo_id = ? ORDER BY data_prossimo ASC");
     $stmt->execute([$id]);
